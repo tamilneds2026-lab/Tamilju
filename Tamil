@@ -1,0 +1,1871 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "Tamil"
+include(":app")
+plugins {
+    id("com.android.application") version "8.5.2" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+}
+android.useAndroidX=true
+org.gradle.jvmargs=-Xmx3072m
+name: Build APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tamil-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.tamil.assistant"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.tamil.assistant"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    packaging {
+        resources {
+            excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
+        }
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.2")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.json:json:20240303")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("androidx.camera:camera-core:1.3.4")
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+    implementation("org.apache.poi:poi:5.2.5")
+    implementation("org.apache.poi:poi-ooxml-lite:5.2.5")
+}
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application
+        android:label="தமிழ்"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".AppPickerActivity" android:exported="false" />
+        <activity android:name=".CameraActivity" android:exported="false" />
+        <activity android:name=".TempActivity" android:exported="false" />
+        <activity android:name=".LaptopActivity" android:exported="false" />
+
+        <service
+            android:name=".ListenService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".PhoneControlService"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config" />
+        </service>
+
+        <service
+            android:name=".SpamScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name=".CallReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="300"
+    android:description="@string/accessibility_description" />
+    <resources>
+    <string name="app_name">தமிழ்</string>
+    <string name="accessibility_description">தமிழ் உதவியாளர் உங்கள் குரல் கட்டளைப்படி போனை இயக்க இந்த அனுமதி வேண்டும்.</string>
+</resources>
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <foreground android:drawable="@android:drawable/ic_btn_speak_now" />
+</adaptive-icon>
+package com.tamil.assistant
+
+object Keys {
+    const val GEMINI = "PASTE_YOUR_GEMINI_KEY"
+    const val GROQ = "PASTE_YOUR_GROQ_KEY"
+    const val GEMINI_MODEL = "gemini-2.0-flash"
+}
+package com.tamil.assistant
+
+import android.graphics.Bitmap
+import android.util.Base64
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.TimeUnit
+
+object Brain {
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(40, TimeUnit.SECONDS)
+        .build()
+    private val json = "application/json".toMediaType()
+
+    private const val SYSTEM =
+        "உன் பெயர் தமிழ். நீ என் தனிப்பட்ட உதவியாளர். இயல்பாக எப்போதும் தமிழில் மட்டும், நண்பர் போல சுருக்கமாகப் பேசு. " +
+        "நான் வேறு மொழி கேட்டால் மட்டும் அந்த மொழியில் பேசு. " +
+        "பங்குச்சந்தை பற்றி கேட்டால் கடந்த கால தரவை மட்டும் விளக்கு, எதிர்காலத்தை உறுதி செய்யாதே, இது முதலீட்டு ஆலோசனை அல்ல என்று சொல். " +
+        "போனில் ஏதாவது செய்ய சொன்னால், முதல் வரியில் இந்த வடிவத்தில் ஒரு கட்டளை எழுது: " +
+        "OPEN:ஆப் பெயர் அல்லது TYPE:உரை அல்லது LOCK அல்லது CALL:எண் அல்லது BACK அல்லது HOME " +
+        "அல்லது BLOCK:எண் அல்லது LOCATION அல்லது WEATHER அல்லது TEMP அல்லது CAMERA அல்லது LAPTOP " +
+        "அல்லது SETTINGS அல்லது STOCK:சின்னம். கட்டளைக்கு பிறகு ஒரு சிறிய வாக்கியம் சேர்."
+
+    fun ask(text: String): String {
+        return try {
+            askGemini(text, null)
+        } catch (e: Exception) {
+            try {
+                askGroq(text)
+            } catch (e2: Exception) {
+                "இணையம் இல்லை அல்லது கீ தவறு."
+            }
+        }
+    }
+
+    fun askWithImage(prompt: String, bitmap: Bitmap): String {
+        return try {
+            askGemini(prompt, bitmap)
+        } catch (e: Exception) {
+            "படத்தை படிக்க முடியவில்லை."
+        }
+    }
+
+    private fun shrink(bitmap: Bitmap): String {
+        val max = 800
+        val ratio = minOf(max.toFloat() / bitmap.width, max.toFloat() / bitmap.height, 1f)
+        val w = (bitmap.width * ratio).toInt().coerceAtLeast(1)
+        val h = (bitmap.height * ratio).toInt().coerceAtLeast(1)
+        val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+        val out = ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.JPEG, 70, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    private fun askGemini(text: String, bitmap: Bitmap?): String {
+        val parts = JSONArray().put(JSONObject().put("text", text))
+        if (bitmap != null) {
+            parts.put(
+                JSONObject().put(
+                    "inline_data",
+                    JSONObject().put("mime_type", "image/jpeg").put("data", shrink(bitmap))
+                )
+            )
+        }
+        val body = JSONObject()
+            .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM))))
+            .put("contents", JSONArray().put(JSONObject().put("parts", parts)))
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 400))
+        val req = Request.Builder()
+            .url("https://generativelanguage.googleapis.com/v1beta/models/${Keys.GEMINI_MODEL}:generateContent?key=${Keys.GEMINI}")
+            .post(body.toString().toRequestBody(json))
+            .build()
+        client.newCall(req).execute().use { r ->
+            val o = JSONObject(r.body!!.string())
+            return o.getJSONArray("candidates").getJSONObject(0)
+                .getJSONObject("content").getJSONArray("parts")
+                .getJSONObject(0).getString("text")
+        }
+    }
+
+    private fun askGroq(text: String): String {
+        val msgs = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", SYSTEM))
+            .put(JSONObject().put("role", "user").put("content", text))
+        val body = JSONObject()
+            .put("model", "llama-3.3-70b-versatile")
+            .put("messages", msgs)
+            .put("max_tokens", 400)
+        val req = Request.Builder()
+            .url("https://api.groq.com/openai/v1/chat/completions")
+            .header("Authorization", "Bearer ${Keys.GROQ}")
+            .post(body.toString().toRequestBody(json))
+            .build()
+        client.newCall(req).execute().use { r ->
+            val o = JSONObject(r.body!!.string())
+            return o.getJSONArray("choices").getJSONObject(0)
+                .getJSONObject("message").getString("content")
+        }
+    }
+}
+package com.tamil.assistant
+
+import android.content.Context
+import android.speech.tts.TextToSpeech
+import java.util.Locale
+
+object Speaker {
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    var rate = 1.0f
+
+    fun init(ctx: Context) {
+        if (tts != null) return
+        tts = TextToSpeech(ctx.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("ta", "IN")
+                ready = true
+            }
+        }
+    }
+
+    fun say(text: String, langTag: String = "ta-IN") {
+        if (!ready || text.isBlank()) return
+        val t = tts ?: return
+        t.setLanguage(Locale.forLanguageTag(langTag))
+        t.setSpeechRate(rate)
+        t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tamil")
+    }
+
+    fun stop() {
+        tts?.stop()
+    }
+}
+package com.tamil.assistant
+
+import android.content.Context
+
+object Prefs {
+    private fun p(ctx: Context) =
+        ctx.getSharedPreferences("tamil_settings", Context.MODE_PRIVATE)
+
+    fun speechRate(ctx: Context) = p(ctx).getFloat("rate", 1.0f)
+    fun setSpeechRate(ctx: Context, v: Float) = p(ctx).edit().putFloat("rate", v).apply()
+
+    fun tempLimit(ctx: Context) = p(ctx).getInt("temp_limit", 45)
+    fun setTempLimit(ctx: Context, v: Int) = p(ctx).edit().putInt("temp_limit", v).apply()
+
+    fun logMinutes(ctx: Context) = p(ctx).getInt("log_minutes", 5)
+    fun setLogMinutes(ctx: Context, v: Int) = p(ctx).edit().putInt("log_minutes", v).apply()
+
+    fun blocked(ctx: Context): Set<String> =
+        p(ctx).getStringSet("blocked", emptySet()) ?: emptySet()
+    fun addBlocked(ctx: Context, number: String) {
+        val s = blocked(ctx).toMutableSet()
+        s.add(number.filter { it.isDigit() }.takeLast(10))
+        p(ctx).edit().putStringSet("blocked", s).apply()
+    }
+    fun removeBlocked(ctx: Context, number: String) {
+        val s = blocked(ctx).toMutableSet()
+        s.remove(number.filter { it.isDigit() }.takeLast(10))
+        p(ctx).edit().putStringSet("blocked", s).apply()
+    }
+
+    fun laptopUrl(ctx: Context) = p(ctx).getString("laptop_url", "") ?: ""
+    fun setLaptopUrl(ctx: Context, v: String) = p(ctx).edit().putString("laptop_url", v).apply()
+}
+package com.tamil.assistant
+
+import android.content.Context
+
+object AllowedApps {
+
+    private const val PREFS = "allowed_apps"
+    private const val KEY_SET = "packages"
+    private const val KEY_DONE = "chosen"
+
+    fun isChosen(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DONE, false)
+
+    fun save(ctx: Context, packages: Set<String>) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putStringSet(KEY_SET, packages)
+            .putBoolean(KEY_DONE, true)
+            .apply()
+    }
+
+    fun load(ctx: Context): Set<String> =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_SET, emptySet()) ?: emptySet()
+
+    fun isAllowed(ctx: Context, packageName: String): Boolean =
+        load(ctx).contains(packageName)
+}
+package com.tamil.assistant
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+
+class ListenService : Service(), RecognitionListener {
+
+    private var recognizer: SpeechRecognizer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var pending: String? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val ch = NotificationChannel("tamil", "Tamil", NotificationManager.IMPORTANCE_LOW)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+        val n = Notification.Builder(this, "tamil")
+            .setContentTitle("தமிழ் கேட்கிறது")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .build()
+        startForeground(1, n)
+
+        Speaker.init(this)
+        Speaker.rate = Prefs.speechRate(this)
+        TempLogger.start(this)
+
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+        recognizer?.setRecognitionListener(this)
+        listen()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+    private fun listen() {
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ta-IN")
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ta-IN")
+        try {
+            recognizer?.startListening(i)
+        } catch (e: Exception) {
+            handler.postDelayed({ listen() }, 2000)
+        }
+    }
+
+    override fun onResults(results: Bundle?) {
+        val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+
+        val waiting = pending
+        if (waiting != null) {
+            if (heard.contains("ஆம்") || heard.contains("ஆமாம்")) {
+                Actions.run(this, waiting)
+            } else {
+                Speaker.say("ரத்து செய்தேன்.")
+            }
+            pending = null
+            handler.postDelayed({ listen() }, 600)
+            return
+        }
+
+        if (heard.contains("தமிழ்")) {
+            val question = heard.replace("தமிழ்", "").trim()
+            if (question.isNotEmpty()) {
+                Thread {
+                    val answer = Brain.ask(question)
+                    handler.post { handleAnswer(answer) }
+                }.start()
+            } else {
+                Speaker.say("சொல்லுங்கள்.")
+            }
+        }
+        handler.postDelayed({ listen() }, 600)
+    }
+
+    private val commandStarts = listOf(
+        "OPEN:", "TYPE:", "CALL:", "BLOCK:", "STOCK:"
+    )
+    private val commandWords = setOf(
+        "LOCK", "BACK", "HOME", "LOCATION", "WEATHER", "TEMP", "CAMERA", "LAPTOP", "SETTINGS"
+    )
+
+    private fun isCommand(line: String): Boolean {
+        val l = line.trim()
+        return commandStarts.any { l.startsWith(it) } || commandWords.contains(l)
+    }
+
+    private fun isRisky(cmd: String) =
+        cmd.startsWith("CALL:") || cmd.startsWith("TYPE:") || cmd == "LOCK"
+
+    private fun handleAnswer(answer: String) {
+        val lines = answer.lines()
+        val cmd = lines.firstOrNull { isCommand(it) }?.trim()
+        val spoken = lines.filter { it.trim() != cmd }.joinToString(" ").trim()
+        if (spoken.isNotEmpty()) Speaker.say(spoken)
+
+        if (cmd == null) return
+        if (isRisky(cmd)) {
+            pending = cmd
+            Speaker.say("செய்யவா? ஆம் என்று சொல்லுங்கள்.")
+        } else {
+            Actions.run(this, cmd)
+        }
+    }
+
+    override fun onError(error: Int) {
+        handler.postDelayed({ listen() }, 1500)
+    }
+
+    override fun onReadyForSpeech(p: Bundle?) {}
+    override fun onBeginningOfSpeech() {}
+    override fun onRmsChanged(v: Float) {}
+    override fun onBufferReceived(b: ByteArray?) {}
+    override fun onEndOfSpeech() {}
+    override fun onPartialResults(p: Bundle?) {}
+    override fun onEvent(t: Int, p: Bundle?) {}
+    override fun onBind(i: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        TempLogger.stop()
+        recognizer?.destroy()
+        Speaker.stop()
+        super.onDestroy()
+    }
+}
+package com.tamil.assistant
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+
+object Actions {
+
+    fun run(ctx: Context, cmd: String) {
+        when {
+            cmd.startsWith("OPEN:") -> openApp(ctx, cmd.removePrefix("OPEN:").trim())
+            cmd.startsWith("TYPE:") -> PhoneControlService.typeText(cmd.removePrefix("TYPE:").trim())
+            cmd.startsWith("CALL:") -> call(ctx, cmd.removePrefix("CALL:").trim())
+            cmd.startsWith("BLOCK:") -> block(ctx, cmd.removePrefix("BLOCK:").trim())
+            cmd.startsWith("STOCK:") -> stock(ctx, cmd.removePrefix("STOCK:").trim())
+            cmd == "LOCK" -> PhoneControlService.lockScreen()
+            cmd == "BACK" -> PhoneControlService.back()
+            cmd == "HOME" -> PhoneControlService.home()
+            cmd == "LOCATION" -> Info.speakLocation(ctx)
+            cmd == "WEATHER" -> Info.speakWeather(ctx)
+            cmd == "TEMP" -> Info.speakTemps(ctx)
+            cmd == "CAMERA" -> openScreen(ctx, CameraActivity::class.java)
+            cmd == "LAPTOP" -> openScreen(ctx, LaptopActivity::class.java)
+            cmd == "SETTINGS" -> openScreen(ctx, SettingsActivity::class.java)
+        }
+    }
+
+    private fun openScreen(ctx: Context, cls: Class<*>) {
+        val i = Intent(ctx, cls)
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+    }
+
+    private fun openApp(ctx: Context, name: String) {
+        val pm = ctx.packageManager
+        val allowed = AllowedApps.load(ctx)
+        val match = allowed.firstOrNull { pkg ->
+            try {
+                val info = pm.getApplicationInfo(pkg, 0)
+                pm.getApplicationLabel(info).toString().contains(name, ignoreCase = true)
+            } catch (e: Exception) {
+                false
+            }
+        }
+        if (match == null) {
+            Speaker.say("அந்த ஆப் அனுமதி பட்டியலில் இல்லை.")
+            return
+        }
+        val intent = pm.getLaunchIntentForPackage(match) ?: return
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(intent)
+    }
+
+    private fun call(ctx: Context, number: String) {
+        val clean = number.filter { it.isDigit() || it == '+' }
+        val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$clean"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(intent)
+        } catch (e: SecurityException) {
+            Speaker.say("அழைப்பு அனுமதி இல்லை.")
+        }
+    }
+
+    private fun block(ctx: Context, number: String) {
+        Prefs.addBlocked(ctx, number)
+        Speaker.say("தடை பட்டியலில் சேர்த்தேன்.")
+    }
+
+    private fun stock(ctx: Context, symbol: String) {
+        Thread {
+            val text = Stocks.analyse(symbol)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Speaker.say(text) }
+        }.start()
+    }
+}
+package com.tamil.assistant
+
+import android.accessibilityservice.AccessibilityService
+import android.os.Bundle
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+
+class PhoneControlService : AccessibilityService() {
+
+    companion object {
+        private var instance: PhoneControlService? = null
+
+        fun typeText(text: String) {
+            val svc = instance ?: return
+            val root = svc.rootInActiveWindow ?: return
+            val pkg = root.packageName?.toString() ?: return
+            if (!AllowedApps.isAllowed(svc, pkg)) {
+                Speaker.say("இந்த ஆப் அனுமதி பட்டியலில் இல்லை.")
+                return
+            }
+            val field = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                ?: findEditable(root) ?: return
+            val args = Bundle()
+            args.putCharSequence(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text
+            )
+            field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        }
+
+        fun lockScreen() {
+            instance?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+        }
+
+        fun back() {
+            instance?.performGlobalAction(GLOBAL_ACTION_BACK)
+        }
+
+        fun home() {
+            instance?.performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+
+        private fun findEditable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            if (node.isEditable) return node
+            for (i in 0 until node.childCount) {
+                val child = node.getChild(i) ?: continue
+                val found = findEditable(child)
+                if (found != null) return found
+            }
+            return null
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+
+    override fun onInterrupt() {}
+
+    override fun onDestroy() {
+        instance = null
+        super.onDestroy()
+    }
+}
+package com.tamil.assistant
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val allowed = BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    showScreen()
+                }
+                override fun onAuthenticationError(code: Int, msg: CharSequence) {
+                    finish()
+                }
+            }
+        )
+
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("தமிழ்")
+            .setSubtitle("உங்கள் கைரேகை அல்லது பின்")
+            .setAllowedAuthenticators(allowed)
+            .build()
+
+        prompt.authenticate(info)
+    }
+
+    private fun button(text: String, action: () -> Unit): Button {
+        val b = Button(this)
+        b.text = text
+        b.setOnClickListener { action() }
+        return b
+    }
+
+    private fun showScreen() {
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CALL_PHONE,
+                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.READ_CONTACTS,
+                Manifest.permission.CAMERA,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ANSWER_PHONE_CALLS
+            ),
+            1
+        )
+
+        if (!AllowedApps.isChosen(this)) {
+            startActivity(Intent(this, AppPickerActivity::class.java))
+        }
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(48, 96, 48, 48)
+
+        val title = TextView(this)
+        title.text = "தமிழ்"
+        title.textSize = 36f
+        layout.addView(title)
+
+        val sub = TextView(this)
+        sub.text = "என்றும் அழியாத தமிழ்"
+        sub.textSize = 16f
+        layout.addView(sub)
+
+        layout.addView(button("1. போன் கட்டுப்பாட்டை இயக்கு") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        layout.addView(button("2. கேட்க துவங்கு") {
+            startForegroundService(Intent(this, ListenService::class.java))
+        })
+        layout.addView(button("3. நிறுத்து") {
+            stopService(Intent(this, ListenService::class.java))
+        })
+        layout.addView(button("4. ஆப்ஸ் தேர்வு") {
+            startActivity(Intent(this, AppPickerActivity::class.java))
+        })
+        layout.addView(button("5. கேமரா மற்றும் ஸ்கேனர்") {
+            startActivity(Intent(this, CameraActivity::class.java))
+        })
+        layout.addView(button("6. வெப்பநிலை வரைபடம்") {
+            startActivity(Intent(this, TempActivity::class.java))
+        })
+        layout.addView(button("7. லேப்டாப் கண்காணிப்பு") {
+            startActivity(Intent(this, LaptopActivity::class.java))
+        })
+        layout.addView(button("8. அமைப்புகள்") {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        })
+        layout.addView(button("9. அழைப்பு திரையிடல் அமை") {
+            startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        })
+        layout.addView(button("10. பேட்டரி கட்டுப்பாடு நீக்கு") {
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                i.data = Uri.parse("package:$packageName")
+                startActivity(i)
+            }
+        })
+
+        val scroll = ScrollView(this)
+        scroll.addView(layout)
+        setContentView(scroll)
+    }
+}
+package com.tamil.assistant
+
+import android.os.Bundle
+import android.text.InputType
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+
+class SettingsActivity : AppCompatActivity() {
+
+    private lateinit var blockedView: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(48, 96, 48, 48)
+
+        val head = TextView(this)
+        head.text = "அமைப்புகள்"
+        head.textSize = 28f
+        layout.addView(head)
+
+        val rateLabel = TextView(this)
+        val rateBar = SeekBar(this)
+        rateBar.max = 20
+        val currentRate = Prefs.speechRate(this)
+        rateBar.progress = ((currentRate - 0.5f) * 10).toInt().coerceIn(0, 20)
+        rateLabel.text = "பேச்சு வேகம்: ${"%.1f".format(currentRate)}"
+        rateBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                val v = 0.5f + p / 10f
+                rateLabel.text = "பேச்சு வேகம்: ${"%.1f".format(v)}"
+                Prefs.setSpeechRate(this@SettingsActivity, v)
+                Speaker.rate = v
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        layout.addView(rateLabel)
+        layout.addView(rateBar)
+
+        val tempLabel = TextView(this)
+        tempLabel.text = "வெப்ப எச்சரிக்கை அளவு (°C)"
+        layout.addView(tempLabel)
+        val tempBox = EditText(this)
+        tempBox.inputType = InputType.TYPE_CLASS_NUMBER
+        tempBox.setText(Prefs.tempLimit(this).toString())
+        layout.addView(tempBox)
+
+        val logLabel = TextView(this)
+        logLabel.text = "பதிவு இடைவெளி (நிமிடம்)"
+        layout.addView(logLabel)
+        val logBox = EditText(this)
+        logBox.inputType = InputType.TYPE_CLASS_NUMBER
+        logBox.setText(Prefs.logMinutes(this).toString())
+        layout.addView(logBox)
+
+        val laptopLabel = TextView(this)
+        laptopLabel.text = "லேப்டாப் தரவு இணைப்பு (URL)"
+        layout.addView(laptopLabel)
+        val laptopBox = EditText(this)
+        laptopBox.setText(Prefs.laptopUrl(this))
+        layout.addView(laptopBox)
+
+        val blockLabel = TextView(this)
+        blockLabel.text = "தடை செய்ய எண்"
+        layout.addView(blockLabel)
+        val blockBox = EditText(this)
+        blockBox.inputType = InputType.TYPE_CLASS_PHONE
+        layout.addView(blockBox)
+
+        val addBtn = Button(this)
+        addBtn.text = "தடை பட்டியலில் சேர்"
+        addBtn.setOnClickListener {
+            val n = blockBox.text.toString()
+            if (n.isNotBlank()) {
+                Prefs.addBlocked(this, n)
+                blockBox.setText("")
+                refreshBlocked()
+            }
+        }
+        layout.addView(addBtn)
+
+        val removeBtn = Button(this)
+        removeBtn.text = "தடை பட்டியலில் இருந்து நீக்கு"
+        removeBtn.setOnClickListener {
+            val n = blockBox.text.toString()
+            if (n.isNotBlank()) {
+                Prefs.removeBlocked(this, n)
+                blockBox.setText("")
+                refreshBlocked()
+            }
+        }
+        layout.addView(removeBtn)
+
+        blockedView = TextView(this)
+        layout.addView(blockedView)
+        refreshBlocked()
+
+        val save = Button(this)
+        save.text = "சேமி"
+        save.setOnClickListener {
+            tempBox.text.toString().toIntOrNull()?.let { Prefs.setTempLimit(this, it) }
+            logBox.text.toString().toIntOrNull()?.let { Prefs.setLogMinutes(this, it.coerceAtLeast(1)) }
+            Prefs.setLaptopUrl(this, laptopBox.text.toString().trim())
+            finish()
+        }
+        layout.addView(save)
+
+        val scroll = ScrollView(this)
+        scroll.addView(layout)
+        setContentView(scroll)
+    }
+
+    private fun refreshBlocked() {
+        val list = Prefs.blocked(this)
+        blockedView.text = "தடை செய்தவை: " + (if (list.isEmpty()) "இல்லை" else list.joinToString(", "))
+    }
+}
+package com.tamil.assistant
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+
+class AppPickerActivity : AppCompatActivity() {
+
+    private val boxes = mutableListOf<Pair<CheckBox, String>>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val pm = packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = pm.queryIntentActivities(launcher, PackageManager.MATCH_ALL)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { it.first != packageName }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+
+        val saved = AllowedApps.load(this)
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.setPadding(32, 64, 32, 32)
+
+        val heading = TextView(this)
+        heading.text = "எந்த ஆப்ஸ் தமிழ் கட்டுப்படுத்தலாம்?"
+        heading.textSize = 22f
+        root.addView(heading)
+
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+
+        val all = Button(this)
+        all.text = "எல்லாம்"
+        all.setOnClickListener { boxes.forEach { it.first.isChecked = true } }
+        row.addView(all)
+
+        val none = Button(this)
+        none.text = "எதுவும் இல்லை"
+        none.setOnClickListener { boxes.forEach { it.first.isChecked = false } }
+        row.addView(none)
+
+        root.addView(row)
+
+        val list = LinearLayout(this)
+        list.orientation = LinearLayout.VERTICAL
+        for ((pkg, label) in apps) {
+            val box = CheckBox(this)
+            box.text = label
+            box.isChecked = saved.contains(pkg)
+            boxes.add(box to pkg)
+            list.addView(box)
+        }
+        val scroll = ScrollView(this)
+        scroll.addView(list)
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        val saveBtn = Button(this)
+        saveBtn.text = "சேமி"
+        saveBtn.setOnClickListener {
+            val chosen = boxes.filter { it.first.isChecked }.map { it.second }.toSet()
+            AllowedApps.save(this, chosen)
+            finish()
+        }
+        root.addView(saveBtn)
+
+        setContentView(root)
+    }
+}
+package com.tamil.assistant
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.ContactsContract
+import android.telephony.TelephonyManager
+
+class CallReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.getStringExtra(TelephonyManager.EXTRA_STATE) != TelephonyManager.EXTRA_STATE_RINGING) return
+        val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER) ?: return
+
+        Speaker.init(context)
+        val name = lookupName(context, number)
+        val text = if (name != null) "$name அழைக்கிறார்" else "$number எண்ணிலிருந்து அழைப்பு வருகிறது"
+        Speaker.say(text)
+    }
+
+    private fun lookupName(context: Context, number: String): String? {
+        return try {
+            val uri = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(number)
+            )
+            context.contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null, null, null
+            )?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+package com.tamil.assistant
+
+import android.telecom.Call
+import android.telecom.CallScreeningService
+
+class SpamScreeningService : CallScreeningService() {
+
+    override fun onScreenCall(callDetails: Call.Details) {
+        val number = callDetails.handle?.schemeSpecificPart ?: ""
+        val last10 = number.filter { it.isDigit() }.takeLast(10)
+        val blocked = Prefs.blocked(this).contains(last10)
+
+        val response = CallResponse.Builder()
+        if (blocked && last10.isNotEmpty()) {
+            response.setDisallowCall(true)
+            response.setRejectCall(true)
+            response.setSkipCallLog(false)
+            response.setSkipNotification(true)
+        }
+        respondToCall(callDetails, response.build())
+    }
+}
+package com.tamil.assistant
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            try {
+                context.startForegroundService(Intent(context, ListenService::class.java))
+            } catch (e: Exception) {
+            }
+        }
+    }
+}
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        package com.tamil.assistant
+
+import android.graphics.Bitmap
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.camera.core.Preview
+import androidx.core.content.ContextCompat
+
+class CameraActivity : AppCompatActivity() {
+
+    private lateinit var preview: PreviewView
+    private lateinit var output: TextView
+    private lateinit var langBox: EditText
+    private var capture: ImageCapture? = null
+    private val ui = Handler(Looper.getMainLooper())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Speaker.init(this)
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+
+        preview = PreviewView(this)
+        root.addView(preview, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 2f
+        ))
+
+        langBox = EditText(this)
+        langBox.hint = "மொழிபெயர்க்க வேண்டிய மொழி (எ.கா. ஆங்கிலம், இந்தி)"
+        langBox.inputType = InputType.TYPE_CLASS_TEXT
+        root.addView(langBox)
+
+        val readBtn = Button(this)
+        readBtn.text = "எழுத்தை படி மற்றும் வகையை சொல்"
+        readBtn.setOnClickListener { snap(false) }
+        root.addView(readBtn)
+
+        val transBtn = Button(this)
+        transBtn.text = "மொழிபெயர்"
+        transBtn.setOnClickListener { snap(true) }
+        root.addView(transBtn)
+
+        output = TextView(this)
+        output.textSize = 16f
+        val scroll = ScrollView(this)
+        scroll.addView(output)
+        root.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        setContentView(root)
+        startCamera()
+    }
+
+    private fun startCamera() {
+        val future = ProcessCameraProvider.getInstance(this)
+        future.addListener({
+            val provider = future.get()
+            val prev = Preview.Builder().build()
+            prev.setSurfaceProvider(preview.surfaceProvider)
+            capture = ImageCapture.Builder().build()
+            try {
+                provider.unbindAll()
+                provider.bindToLifecycle(
+                    this, CameraSelector.DEFAULT_BACK_CAMERA, prev, capture
+                )
+            } catch (e: Exception) {
+                output.text = "கேமரா திறக்க முடியவில்லை. அனுமதி கொடுங்கள்."
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun snap(translate: Boolean) {
+        val cap = capture ?: return
+        output.text = "படிக்கிறேன்..."
+        cap.takePicture(
+            ContextCompat.getMainExecutor(this),
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    val bmp = toBitmap(image)
+                    image.close()
+                    process(bmp, translate)
+                }
+                override fun onError(exception: ImageCaptureException) {
+                    output.text = "படம் எடுக்க முடியவில்லை."
+                }
+            }
+        )
+    }
+
+    private fun toBitmap(image: ImageProxy): Bitmap {
+        val buffer = image.planes[0].buffer
+        val bytes = ByteArray(buffer.remaining())
+        buffer.get(bytes)
+        val raw = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val m = android.graphics.Matrix()
+        m.postRotate(image.imageInfo.rotationDegrees.toFloat())
+        return Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+    }
+
+    private fun process(bmp: Bitmap, translate: Boolean) {
+        val lang = langBox.text.toString().ifBlank { "தமிழ்" }
+        val prompt = if (translate) {
+            "இந்த படத்தில் உள்ள எழுத்துக்களை படித்து $lang மொழியில் மொழிபெயர்."
+        } else {
+            "இந்த படத்தில் உள்ள எழுத்துக்களை படி. அவை தமிழ், தமிழ் பிராமி, ஆங்கிலம் அல்லது வேறு எந்த மொழி எழுத்து என்று சொல். " +
+            "உறுதியாக தெரியாத எதையும் 'இது யூகம்' என்று தெளிவாக குறிப்பிடு. குறிப்பாக பழைய கல்வெட்டு எழுத்துக்கள் யூகமே. " +
+            "எழுத்துக்களை முதலில் எழுது, பிறகு வகையை சொல்."
+        }
+        Thread {
+            val answer = Brain.askWithImage(prompt, bmp)
+            ui.post {
+                output.text = answer
+                Speaker.say(answer.take(300))
+            }
+        }.start()
+    }
+}
+package com.tamil.assistant
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+
+object TempLogger {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var running = false
+    private var warned = false
+
+    fun start(ctx: Context) {
+        if (running) return
+        running = true
+        val app = ctx.applicationContext
+        val task = object : Runnable {
+            override fun run() {
+                if (!running) return
+                record(app)
+                val minutes = Prefs.logMinutes(app).coerceAtLeast(1)
+                handler.postDelayed(this, minutes * 60_000L)
+            }
+        }
+        handler.post(task)
+    }
+
+    fun stop() {
+        running = false
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    fun batteryTemp(ctx: Context): Float {
+        val i: Intent? = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val raw = i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        return raw / 10f
+    }
+
+    fun batteryLevel(ctx: Context): Int {
+        val i: Intent? = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return i?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
+    }
+
+    private fun file(ctx: Context) = File(ctx.filesDir, "temps.csv")
+
+    private fun record(ctx: Context) {
+        val t = batteryTemp(ctx)
+        file(ctx).appendText("${System.currentTimeMillis()},$t\n")
+        trim(ctx)
+        val limit = Prefs.tempLimit(ctx)
+        if (t >= limit && !warned) {
+            warned = true
+            Speaker.say("போன் சூடாக உள்ளது. ${t.toInt()} டிகிரி.")
+        }
+        if (t < limit - 3) warned = false
+    }
+
+    private fun trim(ctx: Context) {
+        val f = file(ctx)
+        if (f.length() < 200_000) return
+        val lines = f.readLines()
+        f.writeText(lines.takeLast(2000).joinToString("\n") + "\n")
+    }
+
+    fun readAll(ctx: Context): List<Pair<Long, Float>> {
+        val f = file(ctx)
+        if (!f.exists()) return emptyList()
+        return f.readLines().mapNotNull {
+            val p = it.split(",")
+            if (p.size == 2) {
+                val t = p[0].toLongOrNull()
+                val v = p[1].toFloatOrNull()
+                if (t != null && v != null) t to v else null
+            } else null
+        }
+    }
+}
+package com.tamil.assistant
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+
+class TempActivity : AppCompatActivity(), SensorEventListener {
+
+    private var ambient: Float? = null
+    private lateinit var info: TextView
+    private lateinit var pie: PieView
+    private var outside: Float? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(32, 64, 32, 32)
+
+        val head = TextView(this)
+        head.text = "வெப்பநிலை கண்காணிப்பு"
+        head.textSize = 26f
+        layout.addView(head)
+
+        info = TextView(this)
+        layout.addView(info)
+
+        val data = TempLogger.readAll(this)
+        layout.addView(LineView(this, data), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 600
+        ))
+
+        pie = PieView(this)
+        layout.addView(pie, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 700
+        ))
+
+        val scroll = ScrollView(this)
+        scroll.addView(layout)
+        setContentView(scroll)
+
+        val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_AMBIENT_TEMPERATURE)
+        if (sensor != null) sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+
+        Thread {
+            val o = Info.outsideTemp(this)
+            runOnUiThread {
+                outside = o
+                refresh()
+            }
+        }.start()
+        refresh()
+    }
+
+    private fun refresh() {
+        val battery = TempLogger.batteryTemp(this)
+        val sys = ambient
+        val out = outside
+        info.text = "பேட்டரி: ${"%.1f".format(battery)} °C\n" +
+            "சிஸ்டம் சென்சார்: " + (if (sys != null) "${"%.1f".format(sys)} °C" else "இந்த போனில் இல்லை") + "\n" +
+            "வெளிப்புறம்: " + (if (out != null) "${"%.1f".format(out)} °C" else "கிடைக்கவில்லை") + "\n" +
+            "குறிப்பு: போனின் சூடு அறை வெப்பநிலை அல்ல."
+        pie.setValues(battery, sys, out)
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        ambient = event?.values?.firstOrNull()
+        refresh()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+    override fun onDestroy() {
+        val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        sm.unregisterListener(this)
+        super.onDestroy()
+    }
+}
+
+class LineView(ctx: Context, private val data: List<Pair<Long, Float>>) : View(ctx) {
+    private val line = Paint().apply {
+        color = Color.rgb(200, 30, 60); strokeWidth = 5f; style = Paint.Style.STROKE; isAntiAlias = true
+    }
+    private val axis = Paint().apply { color = Color.GRAY; strokeWidth = 2f }
+    private val text = Paint().apply { color = Color.DKGRAY; textSize = 30f; isAntiAlias = true }
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        c.drawLine(60f, 20f, 60f, h - 50f, axis)
+        c.drawLine(60f, h - 50f, w - 10f, h - 50f, axis)
+        if (data.size < 2) {
+            c.drawText("போதுமான பதிவு இல்லை", 80f, h / 2, text)
+            return
+        }
+        val pts = data.takeLast(300)
+        val min = pts.minOf { it.second } - 1f
+        val max = pts.maxOf { it.second } + 1f
+        val path = android.graphics.Path()
+        pts.forEachIndexed { i, p ->
+            val x = 60f + (w - 80f) * i / (pts.size - 1)
+            val y = (h - 50f) - (h - 80f) * (p.second - min) / (max - min)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        c.drawPath(path, line)
+        c.drawText("${"%.0f".format(max)}°", 5f, 40f, text)
+        c.drawText("${"%.0f".format(min)}°", 5f, h - 55f, text)
+    }
+}
+
+class PieView(ctx: Context) : View(ctx) {
+    private var values = floatArrayOf()
+    private var labels = listOf<String>()
+    private val colors = intArrayOf(
+        Color.rgb(200, 30, 60), Color.rgb(0, 140, 140), Color.rgb(230, 170, 30)
+    )
+    private val paint = Paint().apply { isAntiAlias = true }
+    private val text = Paint().apply { color = Color.DKGRAY; textSize = 30f; isAntiAlias = true }
+
+    fun setValues(battery: Float, sys: Float?, out: Float?) {
+        val v = mutableListOf<Float>()
+        val l = mutableListOf<String>()
+        v.add(battery.coerceAtLeast(0.1f)); l.add("பேட்டரி")
+        if (sys != null) { v.add(sys.coerceAtLeast(0.1f)); l.add("சிஸ்டம்") }
+        if (out != null) { v.add(out.coerceAtLeast(0.1f)); l.add("வெளிப்புறம்") }
+        values = v.toFloatArray()
+        labels = l
+        invalidate()
+    }
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        if (values.isEmpty()) return
+        val total = values.sum()
+        val size = minOf(width, height) * 0.7f
+        val rect = RectF(40f, 40f, 40f + size, 40f + size)
+        var start = -90f
+        values.forEachIndexed { i, v ->
+            val sweep = 360f * v / total
+            paint.color = colors[i % colors.size]
+            c.drawArc(rect, start, sweep, true, paint)
+            start += sweep
+        }
+        var y = 70f
+        labels.forEachIndexed { i, name ->
+            paint.color = colors[i % colors.size]
+            c.drawRect(size + 90f, y - 25f, size + 120f, y + 5f, paint)
+            c.drawText("$name ${"%.1f".format(values[i])}°", size + 130f, y, text)
+            y += 50f
+        }
+    }
+}
+package com.tamil.assistant
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+object Info {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+
+    @SuppressLint("MissingPermission")
+    fun lastLocation(ctx: Context): Location? {
+        return try {
+            val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val providers = lm.getProviders(true)
+            var best: Location? = null
+            for (p in providers) {
+                val l = lm.getLastKnownLocation(p) ?: continue
+                if (best == null || l.accuracy < best.accuracy) best = l
+            }
+            best
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun speakLocation(ctx: Context) {
+        Thread {
+            val loc = lastLocation(ctx)
+            val text = if (loc == null) {
+                "இடம் தெரியவில்லை. இருப்பிட அனுமதியை இயக்குங்கள்."
+            } else {
+                val place = try {
+                    @Suppress("DEPRECATION")
+                    Geocoder(ctx, Locale("ta", "IN")).getFromLocation(loc.latitude, loc.longitude, 1)
+                        ?.firstOrNull()?.let { listOfNotNull(it.subLocality, it.locality, it.adminArea).joinToString(", ") }
+                } catch (e: Exception) {
+                    null
+                }
+                if (place.isNullOrBlank()) "அட்சரேகை ${"%.4f".format(loc.latitude)}, தீர்க்கரேகை ${"%.4f".format(loc.longitude)}"
+                else "நீங்கள் $place பகுதியில் இருக்கிறீர்கள்."
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Speaker.say(text) }
+        }.start()
+    }
+
+    private fun getJson(url: String): JSONObject? {
+        return try {
+            val req = Request.Builder().url(url).build()
+            client.newCall(req).execute().use { r -> JSONObject(r.body!!.string()) }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun outsideTemp(ctx: Context): Float? {
+        val loc = lastLocation(ctx) ?: return null
+        val j = getJson(
+            "https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m"
+        ) ?: return null
+        return try {
+            j.getJSONObject("current").getDouble("temperature_2m").toFloat()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun speakWeather(ctx: Context) {
+        Thread {
+            val loc = lastLocation(ctx)
+            val text = if (loc == null) {
+                "இடம் தெரியவில்லை."
+            } else {
+                val j = getJson(
+                    "https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}" +
+                    "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m" +
+                    "&daily=precipitation_probability_max&timezone=auto&forecast_days=1"
+                )
+                if (j == null) "வானிலை கிடைக்கவில்லை." else try {
+                    val c = j.getJSONObject("current")
+                    val temp = c.getDouble("temperature_2m")
+                    val hum = c.getDouble("relative_humidity_2m")
+                    val rain = j.getJSONObject("daily").getJSONArray("precipitation_probability_max").getInt(0)
+                    "இப்போது ${temp.toInt()} டிகிரி, ஈரப்பதம் ${hum.toInt()} சதவீதம், இன்று மழை வாய்ப்பு $rain சதவீதம்."
+                } catch (e: Exception) {
+                    "வானிலை கிடைக்கவில்லை."
+                }
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Speaker.say(text) }
+        }.start()
+    }
+
+    fun speakTemps(ctx: Context) {
+        Thread {
+            val battery = TempLogger.batteryTemp(ctx)
+            val out = outsideTemp(ctx)
+            val text = "போன் பேட்டரி ${battery.toInt()} டிகிரி. " +
+                (if (out != null) "வெளியே ${out.toInt()} டிகிரி. " else "வெளிப்புற வெப்பநிலை கிடைக்கவில்லை. ") +
+                "போனின் சூடு அறை வெப்பநிலை அல்ல."
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Speaker.say(text) }
+        }.start()
+    }
+}
+package com.tamil.assistant
+
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+import kotlin.math.pow
+import kotlin.math.sqrt
+
+object Stocks {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    fun prices(symbol: String): List<Double> {
+        val url = "https://query1.finance.yahoo.com/v8/finance/chart/$symbol?range=10y&interval=1mo"
+        val req = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
+        client.newCall(req).execute().use { r ->
+            val j = JSONObject(r.body!!.string())
+            val arr = j.getJSONObject("chart").getJSONArray("result").getJSONObject(0)
+                .getJSONObject("indicators").getJSONArray("quote").getJSONObject(0)
+                .getJSONArray("close")
+            val out = mutableListOf<Double>()
+            for (i in 0 until arr.length()) {
+                if (!arr.isNull(i)) out.add(arr.getDouble(i))
+            }
+            return out
+        }
+    }
+
+    fun analyse(symbolIn: String): String {
+        val symbol = symbolIn.trim().uppercase().replace(" ", "")
+        return try {
+            val p = prices(symbol)
+            if (p.size < 24) return "$symbol க்கு போதுமான தரவு இல்லை."
+
+            val years = (p.size - 1) / 12.0
+            val total = p.last() / p.first()
+            val cagr = (total.pow(1.0 / years) - 1.0) * 100
+
+            var peak = p[0]
+            var worst = 0.0
+            for (v in p) {
+                if (v > peak) peak = v
+                val dd = (v - peak) / peak
+                if (dd < worst) worst = dd
+            }
+
+            val rets = (1 until p.size).map { p[it] / p[it - 1] - 1.0 }
+            val mean = rets.average()
+            val vol = sqrt(rets.map { (it - mean) * (it - mean) }.average()) * sqrt(12.0) * 100
+
+            fun profitShare(months: Int): Int {
+                var win = 0
+                var all = 0
+                for (i in 0 until p.size - months) {
+                    all++
+                    if (p[i + months] > p[i]) win++
+                }
+                return if (all == 0) 0 else (win * 100 / all)
+            }
+            val s1 = profitShare(12)
+            val s3 = profitShare(36)
+            val s5 = profitShare(60)
+
+            "$symbol கடந்த பத்து ஆண்டு தரவு. ஆண்டுக்கு சராசரி வருவாய் ${"%.1f".format(cagr)} சதவீதம். " +
+            "அதிகபட்ச வீழ்ச்சி ${"%.0f".format(-worst * 100)} சதவீதம். ஏற்ற இறக்கம் ${"%.0f".format(vol)} சதவீதம். " +
+            "ஒரு ஆண்டு வைத்திருந்தால் $s1 சதவீத காலங்களில் லாபம். மூன்று ஆண்டு $s3 சதவீதம். ஐந்து ஆண்டு $s5 சதவீதம். " +
+            "இது கடந்த காலம் மட்டுமே. எதிர்கால லாபத்துக்கு உறுதி இல்லை. இது முதலீட்டு ஆலோசனை அல்ல."
+        } catch (e: Exception) {
+            "$symbolIn க்கு தரவு கிடைக்கவில்லை. இந்திய பங்குக்கு பெயருடன் .NS சேர்த்து சொல்லுங்கள்."
+        }
+    }
+}
+package com.tamil.assistant
+
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+class LaptopActivity : AppCompatActivity() {
+
+    private lateinit var status: TextView
+    private val ui = Handler(Looper.getMainLooper())
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .build()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(48, 96, 48, 48)
+
+        val head = TextView(this)
+        head.text = "லேப்டாப் கண்காணிப்பு"
+        head.textSize = 26f
+        layout.addView(head)
+
+        status = TextView(this)
+        status.textSize = 18f
+        layout.addView(status)
+
+        val btn = Button(this)
+        btn.text = "புதுப்பி"
+        btn.setOnClickListener { load() }
+        layout.addView(btn)
+
+        setContentView(layout)
+        load()
+    }
+
+    private fun load() {
+        val url = Prefs.laptopUrl(this)
+        if (url.isBlank()) {
+            status.text = "அமைப்புகளில் லேப்டாப் தரவு இணைப்பை சேர்க்கவும்."
+            return
+        }
+        status.text = "படிக்கிறேன்..."
+        Thread {
+            val text = try {
+                val req = Request.Builder().url(url).build()
+                client.newCall(req).execute().use { r ->
+                    val j = JSONObject(r.body!!.string())
+                    val ageMin = (System.currentTimeMillis() / 1000 - j.getLong("time")) / 60
+                    val on = if (ageMin <= 10) "இயங்குகிறது" else "அணைந்திருக்கலாம் (கடைசி தகவல் $ageMin நிமிடம் முன்)"
+                    "நிலை: $on\n" +
+                    "பேட்டரி: ${j.optInt("battery", -1)} சதவீதம்\n" +
+                    "சார்ஜிங்: ${if (j.optBoolean("charging")) "ஆம்" else "இல்லை"}\n" +
+                    "சிபியு பயன்பாடு: ${j.optDouble("cpu", -1.0)} சதவீதம்\n" +
+                    "ரேம் பயன்பாடு: ${j.optDouble("ram", -1.0)} சதவீதம்"
+                }
+            } catch (e: Exception) {
+                "லேப்டாப் தகவல் கிடைக்கவில்லை."
+            }
+            ui.post { status.text = text }
+        }.start()
+    }
+}package com.tamil.assistant
+
+import android.content.Context
+import android.os.Environment
+import org.apache.poi.ss.usermodel.CellType
+import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import org.apache.poi.xslf.usermodel.XMLSlideShow
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+object Office {
+
+    fun folder(ctx: Context): File {
+        val base = ctx.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: ctx.filesDir
+        val dir = File(base, "Tamil")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    fun readExcel(file: File): String {
+        return try {
+            FileInputStream(file).use { input ->
+                val wb = XSSFWorkbook(input)
+                val sb = StringBuilder()
+                for (s in 0 until wb.numberOfSheets) {
+                    val sheet = wb.getSheetAt(s)
+                    sb.append("தாள்: ${sheet.sheetName}\n")
+                    for (row in sheet) {
+                        val cells = row.map { c ->
+                            when (c.cellType) {
+                                CellType.NUMERIC -> c.numericCellValue.toString()
+                                CellType.STRING -> c.stringCellValue
+                                CellType.BOOLEAN -> c.booleanCellValue.toString()
+                                CellType.FORMULA -> c.cellFormula
+                                else -> ""
+                            }
+                        }
+                        sb.append(cells.joinToString(" | ")).append("\n")
+                    }
+                }
+                wb.close()
+                sb.toString().take(6000)
+            }
+        } catch (e: Exception) {
+            "எக்ஸல் கோப்பை படிக்க முடியவில்லை."
+        }
+    }
+
+    fun makeExcel(ctx: Context, name: String, rows: List<List<String>>): File? {
+        return try {
+            val wb = XSSFWorkbook()
+            val sheet = wb.createSheet("Sheet1")
+            rows.forEachIndexed { r, cols ->
+                val row = sheet.createRow(r)
+                cols.forEachIndexed { c, v ->
+                    val num = v.toDoubleOrNull()
+                    if (num != null) row.createCell(c).setCellValue(num)
+                    else row.createCell(c).setCellValue(v)
+                }
+            }
+            val f = File(folder(ctx), "$name.xlsx")
+            FileOutputStream(f).use { wb.write(it) }
+            wb.close()
+            f
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun readPowerPoint(file: File): String {
+        return try {
+            FileInputStream(file).use { input ->
+                val ppt = XMLSlideShow(input)
+                val sb = StringBuilder()
+                ppt.slides.forEachIndexed { i, slide ->
+                    sb.append("ஸ்லைடு ${i + 1}\n")
+                    for (shape in slide.shapes) {
+                        if (shape is org.apache.poi.xslf.usermodel.XSLFTextShape) {
+                            sb.append(shape.text).append("\n")
+                        }
+                    }
+                }
+                ppt.close()
+                sb.toString().take(6000)
+            }
+        } catch (e: Exception) {
+            "பவர்பாயிண்ட் கோப்பை படிக்க முடியவில்லை."
+        }
+    }
+
+    fun makePowerPoint(ctx: Context, name: String, slides: List<Pair<String, String>>): File? {
+        return try {
+            val ppt = XMLSlideShow()
+            for ((title, body) in slides) {
+                val slide = ppt.createSlide()
+                val t = slide.createTextBox()
+                t.setAnchor(java.awt.Rectangle(40, 30, 640, 60))
+                t.text = title
+                val b = slide.createTextBox()
+                b.setAnchor(java.awt.Rectangle(40, 110, 640, 360))
+                b.text = body
+            }
+            val f = File(folder(ctx), "$name.pptx")
+            FileOutputStream(f).use { ppt.write(it) }
+            ppt.close()
+            f
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+            cmd.startsWith("EXCEL:") -> excel(ctx, cmd.removePrefix("EXCEL:").trim())
+            cmd.startsWith("SLIDES:") -> slides(ctx, cmd.removePrefix("SLIDES:").trim())
+                private fun excel(ctx: Context, request: String) {
+        Thread {
+            val ask = "இந்த கோரிக்கைக்கு ஒரு அட்டவணை உருவாக்கு. ஒவ்வொரு வரியிலும் மதிப்புகளை | குறியால் பிரி. வேறு எதுவும் எழுதாதே: $request"
+            val answer = Brain.ask(ask)
+            val rows = answer.lines().filter { it.contains("|") }
+                .map { l -> l.split("|").map { it.trim() }.filter { it.isNotEmpty() } }
+            val file = if (rows.isNotEmpty()) Office.makeExcel(ctx, "tamil_${System.currentTimeMillis()}", rows) else null
+            val msg = if (file != null) "எக்ஸல் கோப்பு உருவாக்கினேன்: ${file.name}" else "எக்ஸல் உருவாக்க முடியவில்லை."
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Speaker.say(msg) }
+        }.start()
+    }
+
+    private fun slides(ctx: Context, request: String) {
+        Thread {
+            val ask = "இந்த தலைப்புக்கு ஸ்லைடுகள் உருவாக்கு. ஒவ்வொரு ஸ்லைடும் ஒரு வரியில்: தலைப்பு | உள்ளடக்கம். வேறு எதுவும் எழுதாதே: $request"
+            val answer = Brain.ask(ask)
+            val s = answer.lines().filter { it.contains("|") }.map {
+                val p = it.split("|", limit = 2)
+                p[0].trim() to p[1].trim()
+            }
+            val file = if (s.isNotEmpty()) Office.makePowerPoint(ctx, "tamil_${System.currentTimeMillis()}", s) else null
+            val msg = if (file != null) "பவர்பாயிண்ட் உருவாக்கினேன்: ${file.name}" else "பவர்பாயிண்ட் உருவாக்க முடியவில்லை."
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Speaker.say(msg) }
+        }.start()
+    }
+    
